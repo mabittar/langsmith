@@ -2,15 +2,12 @@
 FastAPI application – exposes the LangChain chain as an HTTP endpoint.
 """
 
-import logging
-
 from fastapi import FastAPI
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from .graph import get_graph
-
-logger = logging.getLogger(__name__)
+from .logger import logger
 
 # ── App ──────────────────────────────────────────────────────────────
 app = FastAPI(

@@ -40,3 +40,4 @@ archive.zip
 .codspeed
 
 src/langchain_intro.egg-info
+.langgraph_api
