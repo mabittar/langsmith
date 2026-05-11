@@ -2,10 +2,15 @@
 FastAPI application – exposes the LangChain chain as an HTTP endpoint.
 """
 
-from fastapi import FastAPI, HTTPException
+import logging
+
+from fastapi import FastAPI
+from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from .chain import get_chain
+from .graph import get_graph
+
+logger = logging.getLogger(__name__)
 
 # ── App ──────────────────────────────────────────────────────────────
 app = FastAPI(
@@ -46,6 +51,12 @@ class ChatResponse(BaseModel):
     model: str | None = None
 
 
+class ErrorResponse(BaseModel):
+    """Payload returned to the client."""
+
+    error: str
+
+
 # ── Routes ───────────────────────────────────────────────────────────
 @app.get("/health")
 async def health_check():
@@ -62,11 +73,14 @@ async def chat(request: ChatRequest):
     prompt, model, and temperature per request.
     """
     try:
-        chain, model = get_chain(
-            system_prompt=request.system_prompt,
-            temperature=request.temperature,
+        chain = get_graph(request.temperature)
+        result = await chain.ainvoke(
+            {
+                "system": [SystemMessage(content=request.system_prompt)],
+                "messages": [HumanMessage(content=request.question)],
+            }
         )
-        answer = await chain.ainvoke({"question": request.question})
-        return ChatResponse(answer=answer, model=model)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return ChatResponse(answer=result.get("output"), model="langgraph-processor")
+    except Exception:
+        logger.error("Error calling LLM", exc_info=True)
+        return ErrorResponse(error="Something went wrong. Please try again later.")
