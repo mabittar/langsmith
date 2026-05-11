@@ -20,7 +20,7 @@ def route_intent(state: GraphState) -> str:
 
 
 # 2. Construção do Grafo
-def build_graph():
+def build_graph(temperature: float = 0.7):
     workflow = StateGraph(GraphState)
 
     # Adicionando os nós

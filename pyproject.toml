@@ -75,6 +75,12 @@ known-third-party = ["fastapi", "pydantic", "starlette"]
 # Preserve types, even if a file imports `from __future__ import annotations`.
 keep-runtime-typing = true
 
+[tool.coverage.run]
+omit = [
+    "tests/*",
+    "**/__init__.py",
+]
+
 [tool.pytest.ini_options]
 addopts = "-v --cov=src --cov-report=term-missing"
 testpaths = ["tests"]
