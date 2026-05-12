@@ -6,8 +6,9 @@ from fastapi import FastAPI
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from .graph import get_graph
+from .graph import GraphProcessor
 from .logger import logger
+from .middleware import LoggingMiddleware
 
 # ── App ──────────────────────────────────────────────────────────────
 app = FastAPI(
@@ -18,6 +19,10 @@ app = FastAPI(
 )
 
 
+# ── Middleware ─────────────────────────────────────────────────────
+app.add_middleware(LoggingMiddleware)
+
+
 # ── Request / Response schemas ───────────────────────────────────────
 class ChatRequest(BaseModel):
     """Payload sent by the client."""
@@ -25,19 +30,13 @@ class ChatRequest(BaseModel):
     question: str = Field(
         ...,
         min_length=1,
-        examples=["What is LangChain?"],
+        examples=["MAKE THIS MESSAGE lower PLEASE"],
         description="The user's question to send to the LLM.",
     )
-    system_prompt: str = Field(
-        default="You are a helpful assistant.",
+    system_prompt: str | None = Field(
+        default=None,
         examples=["You are a helpful assistant."],
         description="Optional system prompt to customise the assistant's behaviour.",
-    )
-    temperature: float = Field(
-        default=0.7,
-        ge=0.0,
-        le=2.0,
-        description="Sampling temperature (0 = deterministic, 2 = very creative).",
     )
 
 
@@ -70,14 +69,21 @@ async def chat(request: ChatRequest):
     prompt, model, and temperature per request.
     """
     try:
-        chain = get_graph(request.temperature)
-        result = await chain.ainvoke(
-            {
-                "system": [SystemMessage(content=request.system_prompt)],
-                "messages": [HumanMessage(content=request.question)],
-            }
-        )
+        processor = GraphProcessor(logger)
+        chain = processor.get_graph()
+        messages = {
+            "messages": [HumanMessage(content=request.question)],
+        }
+        if request.system_prompt:
+            messages["system"] = [SystemMessage(content=request.system_prompt)]
+        result = await chain.ainvoke(messages)
         return ChatResponse(answer=result.get("output"), model="langgraph-processor")
     except Exception:
         logger.error("Error calling LLM", exc_info=True)
         return ErrorResponse(error="Something went wrong. Please try again later.")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=8000)

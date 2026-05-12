@@ -1,3 +1,3 @@
-from .factory import get_graph
+from .factory import GraphProcessor
 
-__all__ = ["get_graph"]
+__all__ = ["GraphProcessor"]

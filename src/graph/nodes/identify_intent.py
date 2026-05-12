@@ -18,7 +18,7 @@ def identify_intent(state: GraphState) -> dict:
             command = "uppercase"
         elif "lower" in input_lower:
             command = "lowercase"
-
+        logger.info(f"Command identified: {command}")
         return {
             **state,
             "command": command,

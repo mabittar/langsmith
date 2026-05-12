@@ -20,7 +20,7 @@ def route_intent(state: GraphState) -> str:
 
 
 # 2. Construção do Grafo
-def build_graph(temperature: float = 0.7):
+def build_graph():
     workflow = StateGraph(GraphState)
 
     # Adicionando os nós
@@ -54,7 +54,3 @@ def build_graph(temperature: float = 0.7):
     workflow.add_edge("chatResponse", END)
 
     return workflow.compile()
-
-
-# Instância exportável
-graph = build_graph()
